@@ -1,10 +1,19 @@
+# Coolify often builds with an empty context; clone source instead of COPY.
 FROM golang:1.22-bookworm AS build
 
-WORKDIR /src
-COPY server/go.mod ./
-COPY server/cmd ./cmd
-COPY server/internal ./internal
+ARG SOURCE_COMMIT=main
+ARG PSVPN_REPO=https://github.com/NoahWhiteson/PSVPN.git
 
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends git ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+RUN git clone "${PSVPN_REPO}" repo \
+  && cd repo \
+  && git checkout "${SOURCE_COMMIT}" 2>/dev/null || git checkout "origin/${SOURCE_COMMIT}" 2>/dev/null || true
+
+WORKDIR /src/repo/server
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /psvpn-api ./cmd/psvpn-api
 
 FROM debian:bookworm-slim
@@ -20,7 +29,7 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /psvpn-api /usr/local/bin/psvpn-api
-COPY server/docker/entrypoint.sh /entrypoint.sh
+COPY --from=build /src/repo/server/docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
 ENV PSVPN_DATA_DIR=/data \

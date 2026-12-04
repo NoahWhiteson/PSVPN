@@ -21,6 +21,8 @@ WireGuard needs kernel networking, so this stack uses **host network** + **privi
 
 7. Deploy.
 
+Coolify injects `SOURCE_COMMIT` on deploy so the image builds that git revision (Dockerfile clones from GitHub when the build context is empty).
+
 Local / SSH testing from repo root:
 
 ```bash
