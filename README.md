@@ -4,7 +4,7 @@ Self-hosted WireGuard VPN — no ads, your 5TB server.
 
 ## Server
 
-**Coolify / Docker:** use compose in `server/` — [COOLIFY.md](server/COOLIFY.md)
+**Coolify / Docker:** root `docker-compose.yml` — [server/COOLIFY.md](server/COOLIFY.md) (base dir = repo root)
 
 **Bare metal Ubuntu:**
 

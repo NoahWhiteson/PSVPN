@@ -6,8 +6,9 @@ WireGuard needs kernel networking, so this stack uses **host network** + **privi
 
 1. In Coolify: **New Resource** → your server → **Docker Compose**
 2. Source: GitHub `NoahWhiteson/PSVPN`, branch `main`
-3. **Base directory**: `server`
-4. **Docker Compose file**: `docker-compose.yml`
+3. **Base directory**: leave **empty** (repository root).  
+   Do **not** set `server` — Coolify will look for `server/server` and the build fails.
+4. **Docker Compose file**: `docker-compose.yml` (the one at **repo root**, not `server/docker-compose.yml`)
 5. **Environment variables** (required):
 
    | Variable | Example |
@@ -17,6 +18,14 @@ WireGuard needs kernel networking, so this stack uses **host network** + **privi
    Optional: `PSVPN_ENROLL_TOKEN` (leave empty to auto-generate; read from container logs or `/data/enroll.token` on the volume).
 
 6. Deploy.
+
+Local / SSH testing from repo root:
+
+```bash
+PSVPN_ENDPOINT=72.61.3.42:51820 docker compose up -d --build
+```
+
+(`server/docker-compose.yml` is for `cd server && docker compose` only.)
 
 ## Firewall (on the VPS / Coolify host)
 
@@ -43,6 +52,7 @@ Volume `psvpn-data` → `/data`:
 
 ## Troubleshooting
 
+- **`lstat .../server/server: no such file`** — Base directory must be repo root; use root `docker-compose.yml`.
 - **WAN interface wrong** — set `PSVPN_WAN_INTERFACE` to your outbound NIC (`ip route get 1.1.1.1`).
 - **Module errors** — host must be Linux with WireGuard kernel module (`modprobe wireguard`). The compose file mounts `/lib/modules` read-only.
 - **Health check fails** — confirm nothing else is using `8443` on the host.
