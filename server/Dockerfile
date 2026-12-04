@@ -9,9 +9,10 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src
-RUN git clone "${PSVPN_REPO}" repo \
+RUN git clone --depth 1 "${PSVPN_REPO}" repo \
   && cd repo \
-  && git checkout "${SOURCE_COMMIT}" 2>/dev/null || git checkout "origin/${SOURCE_COMMIT}" 2>/dev/null || true
+  && git fetch --depth 1 origin "${SOURCE_COMMIT}" \
+  && git checkout FETCH_HEAD
 
 WORKDIR /src/repo/server
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /psvpn-api ./cmd/psvpn-api
