@@ -73,7 +73,9 @@ struct ConnectView: View {
             }
         }
         .sheet(isPresented: $showWireGuardExport) {
-            if let config = vpn.pendingExportConfig {
+            let config = vpn.pendingExportConfig
+                ?? SharedStorage.defaults.string(forKey: PSVPNConstants.wgConfigKey)
+            if let config {
                 WireGuardExportSheet(
                     wgConfig: config,
                     apiURL: session.serverURL,

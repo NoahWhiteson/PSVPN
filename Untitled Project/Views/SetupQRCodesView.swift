@@ -11,20 +11,25 @@ struct SetupQRCodesView: View {
         ScrollView {
             VStack(spacing: 24) {
                 VStack(spacing: 12) {
-                    Text("WireGuard app")
+                    Text("WireGuard app — use this QR")
                         .font(.headline)
-                    Text("Create tunnel → Scan from QR code")
+                    Text("WireGuard → + → Create from QR code. Not the server/Coolify QR (that is PSVPN-only JSON).")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    if let ui = WireGuardExport.qrImage(for: wgQuick) {
+                        .multilineTextAlignment(.center)
+                    if let ui = WireGuardExport.qrImage(for: WireGuardExport.wireGuardQRString(from: wgQuick)) {
                         qrImage(ui)
                     }
+                    ShareLink(item: WireGuardExport.wireGuardQRString(from: wgQuick), subject: Text("PSVPN tunnel")) {
+                        Label("Copy via Share", systemImage: "square.and.arrow.up")
+                    }
+                    .buttonStyle(.bordered)
                 }
 
                 Divider()
 
                 VStack(spacing: 12) {
-                    Text("PSVPN on another iPhone")
+                    Text("PSVPN on another iPhone — not WireGuard")
                         .font(.headline)
                     Text("Settings → Scan setup QR")
                         .font(.caption)

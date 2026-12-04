@@ -19,6 +19,8 @@ print_setup_qr() {
 
   echo ""
   echo "============== PSVPN setup QR =============="
+  echo "PSVPN app ONLY — WireGuard cannot read this (JSON, not wg-quick)."
+  echo "WireGuard: open PSVPN → Connect once → Show QR → scan the tunnel QR."
   echo "PSVPN app: Settings → Scan setup QR"
   echo "Payload: ${payload}"
   if command -v qrencode >/dev/null 2>&1; then

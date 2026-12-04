@@ -4,15 +4,44 @@ import SwiftUI
 import UIKit
 
 enum WireGuardExport {
-    static func qrImage(for text: String, scale: CGFloat = 8) -> UIImage? {
-        let context = CIContext()
+    /// WireGuard iOS only accepts raw `wg-quick` text (must start with `[Interface]`).
+    static func wireGuardQRString(from wgQuick: String) -> String {
+        wgQuick.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    static func qrImage(for text: String, scale: CGFloat = 10) -> UIImage? {
+        let payload = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !payload.isEmpty else { return nil }
+
         let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data(text.utf8)
-        filter.correctionLevel = "M"
+        filter.message = Data(payload.utf8)
+        filter.correctionLevel = "L"
         guard let output = filter.outputImage else { return nil }
-        let transformed = output.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-        guard let cg = context.createCGImage(transformed, from: transformed.extent) else { return nil }
-        return UIImage(cgImage: cg)
+
+        let moduleScale = scale
+        let quietModules: CGFloat = 4
+        let scaled = output.transformed(by: CGAffineTransform(scaleX: moduleScale, y: moduleScale))
+        let pad = quietModules * moduleScale
+        let extent = scaled.extent
+        let padded = CGRect(
+            x: extent.origin.x - pad,
+            y: extent.origin.y - pad,
+            width: extent.width + pad * 2,
+            height: extent.height + pad * 2
+        )
+
+        let context = CIContext()
+        guard let cg = context.createCGImage(scaled, from: extent) else { return nil }
+
+        let size = CGSize(width: padded.width, height: padded.height)
+        UIGraphicsBeginImageContextWithOptions(size, true, 1)
+        defer { UIGraphicsEndImageContext() }
+        UIColor.white.setFill()
+        UIRectFill(CGRect(origin: .zero, size: size))
+        UIImage(cgImage: cg).draw(
+            in: CGRect(x: pad, y: pad, width: extent.width, height: extent.height)
+        )
+        return UIGraphicsGetImageFromCurrentImageContext()
     }
 }
 
