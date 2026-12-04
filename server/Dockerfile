@@ -1,48 +1,33 @@
-# Same as repo-root Dockerfile (local: docker build -f server/Dockerfile .)
+# Coolify builds: docker build -f server/Dockerfile <repo root>  (see deployment logs)
 FROM golang:1.22-bookworm AS build
 
-ARG PSVPN_REPO=https://github.com/NoahWhiteson/PSVPN.git
-ARG SOURCE_COMMIT=main
+WORKDIR /src/server
+COPY server/go.mod ./
+COPY server/cmd ./cmd
+COPY server/internal ./internal
 
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends git ca-certificates \
-  && rm -rf /var/lib/apt/lists/*
-
-WORKDIR /src
-RUN set -eux; \
-  git clone "${PSVPN_REPO}" repo; \
-  cd repo; \
-  git fetch --depth 1 origin "${SOURCE_COMMIT}"; \
-  git checkout FETCH_HEAD; \
-  git log -1 --oneline
-
-WORKDIR /src/repo/server
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /psvpn-api ./cmd/psvpn-api
 
 FROM debian:bookworm-slim
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
-    wireguard-tools \
-    iptables \
-    iproute2 \
-    openssl \
-    curl \
-    ca-certificates \
+    wireguard-tools iptables iproute2 openssl curl ca-certificates qrencode \
   && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /psvpn-api /usr/local/bin/psvpn-api
-COPY --from=build /src/repo/server/docker/entrypoint.sh /entrypoint.sh
+COPY server/docker/entrypoint.sh /entrypoint.sh
+COPY server/docker/print-setup-qr.sh /usr/local/lib/psvpn/print-setup-qr.sh
 RUN chmod +x /entrypoint.sh
 
 ENV PSVPN_DATA_DIR=/data \
     PSVPN_WG_INTERFACE=wg0 \
-    PSVPN_LISTEN=:8443
+    PSVPN_LISTEN=0.0.0.0:8443
 
 VOLUME ["/data"]
 EXPOSE 8443/tcp 51820/udp
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=45s --retries=5 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=5 \
   CMD curl -fsS "http://127.0.0.1:8443/health" || exit 1
 
 ENTRYPOINT ["/entrypoint.sh"]

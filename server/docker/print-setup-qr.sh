@@ -3,7 +3,7 @@
 print_setup_qr() {
   local api="${PSVPN_PUBLIC_API_URL:-}"
   local endpoint="${PSVPN_ENDPOINT:-}"
-  local token="${PSVPN_ENROLL_TOKEN:-}"
+  local token="${PSVPN_ENROLL_TOKEN:-${ENROLL_TOKEN:-}}"
 
   if [[ -z "${token}" ]]; then
     return 0

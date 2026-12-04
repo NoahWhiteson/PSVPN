@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -36,6 +37,8 @@ func main() {
 		log.Fatal(err)
 	}
 	wg := wireguard.New(cfg.WGInterface, cfg.WGConfigPath)
+
+	logSetupPayload(cfg)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
@@ -95,6 +98,19 @@ func main() {
 	addr := cfg.ListenAddr
 	log.Printf("psvpn-api listening on %s", addr)
 	log.Fatal(http.ListenAndServe(addr, logRequest(mux)))
+}
+
+func logSetupPayload(cfg config.Config) {
+	api := strings.TrimSpace(os.Getenv("PSVPN_PUBLIC_API_URL"))
+	if api == "" {
+		host := cfg.Endpoint
+		if i := strings.Index(host, ":"); i > 0 {
+			host = host[:i]
+		}
+		api = "http://" + host + ":8443"
+	}
+	payload := fmt.Sprintf(`{"v":1,"api":"%s","token":"%s"}`, api, cfg.EnrollToken)
+	log.Printf("PSVPN setup JSON (PSVPN app Scan setup QR): %s", payload)
 }
 
 func authorize(r *http.Request, token string) bool {

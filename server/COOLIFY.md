@@ -46,7 +46,9 @@ Redeploy. Build should take **~1 minute** (not ~2 seconds). Runtime logs should 
 
 ## App setup
 
-Runtime logs → `PSVPN enrollment token` → iOS Settings → `http://72.61.3.42:8443` + token.
+**Runtime logs** (not Deployment logs): search `PSVPN setup JSON` or `PSVPN setup QR` — scan the ASCII QR or copy the JSON into the app. Set `PSVPN_PUBLIC_API_URL=http://72.61.3.42:8443` if the QR shows the wrong API host.
+
+If the image build finishes in **~2s with all CACHED layers**, force rebuild: **Advanced → disable build cache** or bump deploy; `server/Dockerfile` now **COPY**s from the repo instead of cloning `main` inside the image (stale cache bug).
 
 ## Host WireGuard fallback
 

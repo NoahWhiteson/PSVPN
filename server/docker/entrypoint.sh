@@ -45,12 +45,6 @@ if [[ -z "${ENDPOINT}" ]]; then
   exit 1
 fi
 
-if [[ -f /usr/local/lib/psvpn/print-setup-qr.sh ]]; then
-  # shellcheck source=/dev/null
-  source /usr/local/lib/psvpn/print-setup-qr.sh
-  print_setup_qr
-fi
-
 if [[ ! -f "${WG_CONF}" ]]; then
   cat >"${WG_CONF}" <<EOF
 [Interface]
@@ -95,6 +89,22 @@ export PSVPN_LISTEN="${LISTEN_ADDR}"
 export PSVPN_WG_INTERFACE="${WG_IF}"
 export PSVPN_WG_CONFIG="${WG_CONF}"
 export PSVPN_PEERS_DB="${PEERS_DB}"
+
+if [[ -f /usr/local/lib/psvpn/print-setup-qr.sh ]]; then
+  # shellcheck source=/dev/null
+  source /usr/local/lib/psvpn/print-setup-qr.sh
+  print_setup_qr
+else
+  HOST="${ENDPOINT%%:*}"
+  API="${PSVPN_PUBLIC_API_URL:-http://${HOST}:8443}"
+  PAYLOAD=$(printf '{"v":1,"api":"%s","token":"%s"}' "${API}" "${ENROLL_TOKEN}")
+  echo "============== PSVPN setup QR =============="
+  echo "${PAYLOAD}"
+  if command -v qrencode >/dev/null 2>&1; then
+    qrencode -t ANSIUTF8 "${PAYLOAD}" || true
+  fi
+  echo "============================================"
+fi
 
 echo "PSVPN WireGuard public key: ${SERVER_PUB}"
 echo "PSVPN endpoint: ${ENDPOINT}"
