@@ -2,7 +2,7 @@
 services:
   psvpn:
     build:
-      context: server
+      context: .
       dockerfile: Dockerfile
     image: psvpn:latest
     restart: unless-stopped
