@@ -2,7 +2,11 @@
 
 Self-hosted WireGuard VPN — no ads, your 5TB server.
 
-## Server (Ubuntu)
+## Server
+
+**Coolify / Docker:** use compose in `server/` — [COOLIFY.md](server/COOLIFY.md)
+
+**Bare metal Ubuntu:**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/NoahWhiteson/PSVPN/main/server/scripts/install.sh | sudo bash

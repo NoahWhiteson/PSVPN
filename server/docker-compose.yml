@@ -1,0 +1,30 @@
+services:
+  psvpn:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: psvpn:latest
+    restart: unless-stopped
+    network_mode: host
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    volumes:
+      - psvpn-data:/data
+      - /lib/modules:/lib/modules:ro
+    environment:
+      PSVPN_ENDPOINT: ${PSVPN_ENDPOINT:?set public endpoint host:51820}
+      PSVPN_ENROLL_TOKEN: ${PSVPN_ENROLL_TOKEN:-}
+      PSVPN_LISTEN: ${PSVPN_LISTEN:-:8443}
+      PSVPN_WAN_INTERFACE: ${PSVPN_WAN_INTERFACE:-}
+      PSVPN_DNS: ${PSVPN_DNS:-1.1.1.1,1.0.0.1}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8443/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  psvpn-data:

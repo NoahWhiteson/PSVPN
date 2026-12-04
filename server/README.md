@@ -2,7 +2,18 @@
 
 WireGuard + a small enrollment API. Phones register their public key once; the server adds a peer and returns tunnel settings.
 
-## One-shot install on Ubuntu
+## Docker / Coolify (recommended)
+
+```bash
+cd server
+cp .env.example .env   # set PSVPN_ENDPOINT
+docker compose up -d --build
+docker compose logs -f
+```
+
+Coolify step-by-step: [COOLIFY.md](COOLIFY.md)
+
+## One-shot install on Ubuntu (bare metal)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/NoahWhiteson/PSVPN/main/server/scripts/install.sh | sudo bash
