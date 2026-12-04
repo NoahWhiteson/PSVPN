@@ -88,7 +88,7 @@ func main() {
 		resp := enrollResponse{
 			ClientAddress:   peer.ClientIP + "/32",
 			ServerPublicKey: serverPub,
-			Endpoint:        cfg.Endpoint,
+			Endpoint:        normalizeWgEndpoint(cfg.Endpoint),
 			DNS:             cfg.DNS,
 			AllowedIPs:      cfg.AllowedIPs,
 		}
@@ -99,6 +99,18 @@ func main() {
 	addr := cfg.ListenAddr
 	log.Printf("psvpn-api listening on %s (commit %s)", addr, buildinfo.Commit)
 	log.Fatal(http.ListenAndServe(addr, logRequest(mux)))
+}
+
+func normalizeWgEndpoint(s string) string {
+	s = strings.TrimSpace(s)
+	lower := strings.ToLower(s)
+	for _, p := range []string{"udp://", "tcp://", "http://", "https://"} {
+		if strings.HasPrefix(lower, p) {
+			s = strings.TrimSpace(s[len(p):])
+			lower = strings.ToLower(s)
+		}
+	}
+	return strings.Trim(s, "/")
 }
 
 func logSetupPayload(cfg config.Config) {

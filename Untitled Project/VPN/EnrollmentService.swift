@@ -80,25 +80,13 @@ enum EnrollmentService {
         privateKey: String,
         enrollment: EnrollmentResponse
     ) -> String {
-        let pk = WireGuardKeygen.normalizeBase64Key(privateKey)
-        let serverPk = WireGuardKeygen.normalizeBase64Key(enrollment.serverPublicKey)
-        var lines = [
-            "[Interface]",
-            "PrivateKey = \(pk)",
-            "Address = \(enrollment.clientAddress.trimmingCharacters(in: .whitespaces))",
-        ]
-        let dns = enrollment.dns.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-        if !dns.isEmpty {
-            lines.append("DNS = \(dns.joined(separator: ", "))")
-        }
-        lines += [
-            "",
-            "[Peer]",
-            "PublicKey = \(serverPk)",
-            "Endpoint = \(enrollment.endpoint.trimmingCharacters(in: .whitespaces))",
-            "AllowedIPs = \(enrollment.allowedIPs.trimmingCharacters(in: .whitespaces))",
-            "PersistentKeepalive = 25",
-        ]
-        return lines.joined(separator: "\n")
+        WgQuickConfig.build(
+            privateKey: privateKey,
+            clientAddress: enrollment.clientAddress,
+            dns: enrollment.dns,
+            serverPublicKey: enrollment.serverPublicKey,
+            endpoint: enrollment.endpoint,
+            allowedIPs: enrollment.allowedIPs
+        ) ?? ""
     }
 }

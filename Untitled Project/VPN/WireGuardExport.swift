@@ -6,7 +6,9 @@ import UIKit
 enum WireGuardExport {
     /// WireGuard iOS only accepts raw `wg-quick` text (must start with `[Interface]`).
     static func wireGuardQRString(from wgQuick: String) -> String {
-        wgQuick.trimmingCharacters(in: .whitespacesAndNewlines)
+        let t = wgQuick.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard WgQuickConfig.isWireGuardImportable(t) else { return t }
+        return t
     }
 
     static func qrImage(for text: String, scale: CGFloat = 10) -> UIImage? {

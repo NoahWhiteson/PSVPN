@@ -17,8 +17,15 @@ struct SetupQRCodesView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
-                    if let ui = WireGuardExport.qrImage(for: WireGuardExport.wireGuardQRString(from: wgQuick)) {
-                        qrImage(ui)
+                    if WgQuickConfig.isWireGuardImportable(wgQuick) {
+                        if let ui = WireGuardExport.qrImage(for: WireGuardExport.wireGuardQRString(from: wgQuick)) {
+                            qrImage(ui)
+                        }
+                    } else {
+                        Text("Tunnel config invalid for WireGuard — tap Connect again or reset tunnel in Settings.")
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                            .multilineTextAlignment(.center)
                     }
                     ShareLink(item: WireGuardExport.wireGuardQRString(from: wgQuick), subject: Text("PSVPN tunnel")) {
                         Label("Copy via Share", systemImage: "square.and.arrow.up")

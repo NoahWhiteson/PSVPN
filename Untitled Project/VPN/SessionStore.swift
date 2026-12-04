@@ -49,7 +49,7 @@ final class SessionStore {
                 publicKey: pub,
                 deviceName: deviceName
             )
-            saveConfig(privateKey: privateKey, enrollment: enrollment)
+            try saveConfig(privateKey: privateKey, enrollment: enrollment)
             return
         }
 
@@ -60,7 +60,7 @@ final class SessionStore {
             publicKey: pub,
             deviceName: deviceName
         )
-        saveConfig(privateKey: privateKey, enrollment: enrollment)
+        try saveConfig(privateKey: privateKey, enrollment: enrollment)
     }
 
     func applyServerSetup(api: String, token: String) {
@@ -87,11 +87,15 @@ final class SessionStore {
         #endif
     }
 
-    private func saveConfig(privateKey: String, enrollment: EnrollmentResponse) {
+    private func saveConfig(privateKey: String, enrollment: EnrollmentResponse) throws {
         let config = EnrollmentService.buildWgQuickConfig(
             privateKey: privateKey,
             enrollment: enrollment
         )
+        guard WgQuickConfig.isWireGuardImportable(config) else {
+            resetTunnel()
+            throw EnrollmentError.server(0, "WireGuard config invalid — check server endpoint (host:51820, no http://).")
+        }
         groupDefaults.set(config, forKey: PSVPNConstants.wgConfigKey)
         hasTunnelConfig = true
     }
