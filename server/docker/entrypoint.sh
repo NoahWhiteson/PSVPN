@@ -11,7 +11,7 @@ ENDPOINT="${PSVPN_ENDPOINT:-}"
 ENROLL_TOKEN="${PSVPN_ENROLL_TOKEN:-}"
 WAN_IF="${PSVPN_WAN_INTERFACE:-}"
 
-mkdir -p "${WG_DIR}" "$(dirname "${PEERS_DB}")"
+mkdir -p "${WG_DIR}" "$(dirname "${PEERS_DB}")" /etc/wireguard
 chmod 700 "${WG_DIR}"
 
 sysctl -w net.ipv4.ip_forward=1 >/dev/null 2>&1 || true
@@ -58,8 +58,14 @@ EOF
   chmod 600 "${WG_CONF}"
 fi
 
-wg-quick down "${WG_CONF}" 2>/dev/null || true
-wg-quick up "${WG_CONF}"
+# wg-quick defaults to /etc/wireguard/<iface>.conf — keep symlink in sync
+ln -sf "${WG_CONF}" "/etc/wireguard/${WG_IF}.conf"
+
+wg-quick down "${WG_CONF}" 2>/dev/null || wg-quick down "${WG_IF}" 2>/dev/null || true
+if ! wg-quick up "${WG_CONF}"; then
+  echo "wg-quick failed for ${WG_CONF}; see errors above"
+  exit 1
+fi
 
 export PSVPN_ENROLL_TOKEN="${ENROLL_TOKEN}"
 export PSVPN_ENDPOINT="${ENDPOINT}"
