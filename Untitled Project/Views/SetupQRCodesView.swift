@@ -27,10 +27,14 @@ struct SetupQRCodesView: View {
                             .foregroundStyle(.red)
                             .multilineTextAlignment(.center)
                     }
-                    ShareLink(item: WireGuardExport.wireGuardQRString(from: wgQuick), subject: Text("PSVPN tunnel")) {
-                        Label("Copy via Share", systemImage: "square.and.arrow.up")
+                    VStack(spacing: 10) {
+                        WireGuardFileExport.exportButtons(for: wgQuick)
                     }
                     .buttonStyle(.bordered)
+                    Text("WireGuard → + → Create from file or archive → pick PSVPN.conf or the .zip.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
                 }
 
                 Divider()

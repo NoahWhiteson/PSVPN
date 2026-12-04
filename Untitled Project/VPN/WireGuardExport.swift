@@ -87,11 +87,8 @@ struct WireGuardExportSheet: View {
                         .background(.white)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
-                ShareLink(item: wgConfig, subject: Text("PSVPN")) {
-                    Label("Share config", systemImage: "square.and.arrow.up")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
+                WireGuardFileExport.exportButtons(for: wgConfig)
+                    .buttonStyle(.borderedProminent)
             }
             .padding()
         }

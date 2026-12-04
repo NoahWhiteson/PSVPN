@@ -18,6 +18,10 @@ final class SessionStore {
     }
 
     private(set) var hasTunnelConfig: Bool
+
+    var tunnelStatusLabel: String {
+        hasTunnelConfig ? "Enrolled" : "Not enrolled — tap Connect"
+    }
     private var groupDefaults: UserDefaults { SharedStorage.defaults }
     private let privateKeyKey = "wgPrivateKey"
 
@@ -73,10 +77,19 @@ final class SessionStore {
         hasTunnelConfig = true
     }
 
-    func resetTunnel() {
+    @discardableResult
+    func resetTunnel() -> Bool {
         groupDefaults.removeObject(forKey: PSVPNConstants.wgConfigKey)
         KeychainHelper.delete(privateKeyKey)
         hasTunnelConfig = false
+        return true
+    }
+
+    func resetAllCredentials() {
+        resetTunnel()
+        enrollToken = ""
+        KeychainHelper.delete(PSVPNConstants.enrollTokenKey)
+        serverURL = ""
     }
 
     private var deviceName: String {
