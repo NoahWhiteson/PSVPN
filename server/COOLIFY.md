@@ -9,6 +9,15 @@ Your deploy logs say **“Dockerfile or Docker Image based deployment”** — C
 3. Env: `PSVPN_ENDPOINT=72.61.3.42:51820`
 4. Deploy
 
+## Option C — Prebuilt GHCR image (no Coolify build cache)
+
+After the GitHub Action runs on `main`:
+
+1. **Build strategy** → **Docker Image**
+2. Image: `ghcr.io/noahwhiteson/psvpn:latest`
+3. Same **Custom Docker Options** and `PSVPN_ENDPOINT` as below
+4. Deploy
+
 ## Option B — Dockerfile (what you have now)
 
 Coolify **does not** apply `--network host` via Custom Docker Options. You **must** add capabilities:
