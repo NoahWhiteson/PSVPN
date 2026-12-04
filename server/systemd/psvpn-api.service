@@ -1,0 +1,19 @@
+[Unit]
+Description=PSVPN enrollment API
+After=network-online.target wg-quick@wg0.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/psvpn/env
+ExecStart=/usr/local/bin/psvpn-api
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/psvpn /etc/wireguard
+
+[Install]
+WantedBy=multi-user.target

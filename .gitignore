@@ -1,0 +1,7 @@
+.DS_Store
+*.xcuserstate
+xcuserdata/
+DerivedData/
+server/psvpn-api
+.env
+*.pem

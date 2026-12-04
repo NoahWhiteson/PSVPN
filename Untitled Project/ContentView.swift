@@ -1,17 +1,14 @@
 import SwiftUI
-import Playgrounds
 
 struct ContentView: View {
+    @State private var vpn = VPNManager()
+    @State private var session = SessionStore()
+
     var body: some View {
-        Text("Hello, world!")
-            .padding()
+        ConnectView(vpn: vpn, session: session)
     }
 }
 
 #Preview {
     ContentView()
-}
-
-#Playground {
-    _ = 1 + 2
 }

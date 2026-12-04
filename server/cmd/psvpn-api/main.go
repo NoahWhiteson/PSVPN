@@ -1,0 +1,108 @@
+package main
+
+import (
+	"encoding/json"
+	"log"
+	"net/http"
+	"strings"
+
+	"github.com/NoahWhiteson/PSVPN/server/internal/config"
+	"github.com/NoahWhiteson/PSVPN/server/internal/store"
+	"github.com/NoahWhiteson/PSVPN/server/internal/wireguard"
+)
+
+type enrollRequest struct {
+	PublicKey  string `json:"public_key"`
+	DeviceName string `json:"device_name"`
+}
+
+type enrollResponse struct {
+	ClientAddress   string   `json:"client_address"`
+	ServerPublicKey string   `json:"server_public_key"`
+	Endpoint        string   `json:"endpoint"`
+	DNS             []string `json:"dns"`
+	AllowedIPs      string   `json:"allowed_ips"`
+}
+
+func main() {
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	st, err := store.Open(cfg.PeersDBPath, cfg.ServerIP, cfg.Subnet)
+	if err != nil {
+		log.Fatal(err)
+	}
+	wg := wireguard.New(cfg.WGInterface, cfg.WGConfigPath)
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ok"))
+	})
+
+	mux.HandleFunc("POST /v1/enroll", func(w http.ResponseWriter, r *http.Request) {
+		if !authorize(r, cfg.EnrollToken) {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+
+		var req enrollRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, "invalid json", http.StatusBadRequest)
+			return
+		}
+		req.PublicKey = strings.TrimSpace(req.PublicKey)
+		if req.PublicKey == "" {
+			http.Error(w, "public_key required", http.StatusBadRequest)
+			return
+		}
+
+		peer, err := st.Enroll(req.PublicKey, strings.TrimSpace(req.DeviceName))
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		if err := wg.UpsertPeer(peer.PublicKey, peer.ClientIP); err != nil {
+			http.Error(w, "wireguard: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		serverPub, err := wg.ServerPublicKey()
+		if err != nil {
+			http.Error(w, "wireguard: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		resp := enrollResponse{
+			ClientAddress:   peer.ClientIP + "/32",
+			ServerPublicKey: serverPub,
+			Endpoint:        cfg.Endpoint,
+			DNS:             cfg.DNS,
+			AllowedIPs:      cfg.AllowedIPs,
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(resp)
+	})
+
+	addr := cfg.ListenAddr
+	log.Printf("psvpn-api listening on %s", addr)
+	log.Fatal(http.ListenAndServe(addr, logRequest(mux)))
+}
+
+func authorize(r *http.Request, token string) bool {
+	h := r.Header.Get("Authorization")
+	if strings.HasPrefix(h, "Bearer ") {
+		return strings.TrimPrefix(h, "Bearer ") == token
+	}
+	return r.Header.Get("X-PSVPN-Token") == token
+}
+
+func logRequest(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		log.Printf("%s %s %s", r.RemoteAddr, r.Method, r.URL.Path)
+		next.ServeHTTP(w, r)
+	})
+}
