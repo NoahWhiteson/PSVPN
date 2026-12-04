@@ -1,35 +1,9 @@
 #if os(iOS)
 import Foundation
 import SwiftUI
-import UniformTypeIdentifiers
 import zlib
 
 enum WireGuardFileExport {
-    private static let confType = UTType(filenameExtension: "conf") ?? .plainText
-    private static let zipType = UTType.zip
-
-    struct ConfDocument: Transferable {
-        let text: String
-
-        static var transferRepresentation: some TransferRepresentation {
-            DataRepresentation(exportedContentType: confType) { doc in
-                Data(doc.text.utf8)
-            }
-            .suggestedFileName("PSVPN.conf")
-        }
-    }
-
-    struct ZipDocument: Transferable {
-        let data: Data
-
-        static var transferRepresentation: some TransferRepresentation {
-            DataRepresentation(exportedContentType: zipType) { doc in
-                doc.data
-            }
-            .suggestedFileName("PSVPN-wireguard.zip")
-        }
-    }
-
     static func zipArchive(confFilename: String, confText: String) -> Data? {
         let fileData = Data(confText.utf8)
         let nameBytes = [UInt8](confFilename.utf8)
@@ -80,6 +54,27 @@ enum WireGuardFileExport {
         return zip
     }
 
+    static func writeConfFile(_ text: String) -> URL? {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("PSVPN.conf")
+        do {
+            try text.write(to: url, atomically: true, encoding: .utf8)
+            return url
+        } catch {
+            return nil
+        }
+    }
+
+    static func writeZipFile(confText: String) -> URL? {
+        guard let zip = zipArchive(confFilename: "PSVPN.conf", confText: confText) else { return nil }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("PSVPN-wireguard.zip")
+        do {
+            try zip.write(to: url)
+            return url
+        } catch {
+            return nil
+        }
+    }
+
     private static func littleEndianBytes(_ value: UInt16) -> [UInt8] {
         [UInt8(value & 0xff), UInt8((value >> 8) & 0xff)]
     }
@@ -98,11 +93,13 @@ enum WireGuardFileExport {
         let valid = WgQuickConfig.isWireGuardImportable(conf)
         return Group {
             if valid {
-                ShareLink(item: ConfDocument(text: conf)) {
-                    Label("Export .conf (WireGuard → from file)", systemImage: "doc")
+                if let confURL = writeConfFile(conf) {
+                    ShareLink(item: confURL) {
+                        Label("Export .conf (WireGuard → from file)", systemImage: "doc")
+                    }
                 }
-                if let zip = zipArchive(confFilename: "PSVPN.conf", confText: conf) {
-                    ShareLink(item: ZipDocument(data: zip)) {
+                if let zipURL = writeZipFile(confText: conf) {
+                    ShareLink(item: zipURL) {
                         Label("Export .zip (WireGuard → from archive)", systemImage: "doc.zipper")
                     }
                 }
