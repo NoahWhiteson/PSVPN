@@ -11,11 +11,12 @@ FROM debian:bookworm-slim
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
-    wireguard-tools iptables iproute2 openssl curl ca-certificates \
+    wireguard-tools iptables iproute2 openssl curl ca-certificates qrencode \
   && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /psvpn-api /usr/local/bin/psvpn-api
 COPY server/docker/entrypoint.sh /entrypoint.sh
+COPY server/docker/print-setup-qr.sh /usr/local/lib/psvpn/print-setup-qr.sh
 RUN chmod +x /entrypoint.sh
 
 ENV PSVPN_DATA_DIR=/data PSVPN_LISTEN=0.0.0.0:8443

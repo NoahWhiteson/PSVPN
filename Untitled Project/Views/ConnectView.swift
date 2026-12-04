@@ -5,6 +5,10 @@ struct ConnectView: View {
     @Bindable var session: SessionStore
     @State private var working = false
     @State private var showSettings = false
+    @State private var showWireGuardExport = false
+    #if os(iOS)
+    @State private var showScanner = false
+    #endif
 
     var body: some View {
         ZStack {
@@ -35,7 +39,7 @@ struct ConnectView: View {
                             ProgressView()
                                 .tint(.white)
                         } else {
-                            Text(vpn.status == .connected ? "Disconnect" : "Connect")
+                            Text(buttonTitle)
                                 .font(.headline)
                                 .foregroundStyle(.white)
                         }
@@ -43,8 +47,15 @@ struct ConnectView: View {
                 }
                 .disabled(working)
 
-                Button("Server settings") {
-                    showSettings = true
+                HStack(spacing: 20) {
+                    #if os(iOS)
+                    Button("Scan setup QR") {
+                        showScanner = true
+                    }
+                    #endif
+                    Button("Settings") {
+                        showSettings = true
+                    }
                 }
                 .font(.footnote)
                 .foregroundStyle(.white.opacity(0.5))
@@ -53,6 +64,28 @@ struct ConnectView: View {
         }
         .sheet(isPresented: $showSettings) {
             SettingsView(session: session)
+        }
+        #if os(iOS)
+        .fullScreenCover(isPresented: $showScanner) {
+            SetupQRScannerView(session: session) { wg in
+                vpn.pendingExportConfig = wg
+                showWireGuardExport = true
+            }
+        }
+        .sheet(isPresented: $showWireGuardExport) {
+            if let config = vpn.pendingExportConfig {
+                WireGuardExportSheet(
+                    wgConfig: config,
+                    apiURL: session.serverURL,
+                    enrollToken: session.enrollToken
+                )
+            }
+        }
+        #endif
+        .onChange(of: vpn.status) { _, new in
+            if new == .needsWireGuardImport {
+                showWireGuardExport = true
+            }
         }
         .task { await vpn.refreshStatus() }
     }
@@ -63,10 +96,23 @@ struct ConnectView: View {
         case .connecting: Color(red: 0.95, green: 0.75, blue: 0.25)
         case .error: Color(red: 0.95, green: 0.35, blue: 0.35)
         case .disconnected: Color(red: 0.35, green: 0.55, blue: 0.95)
+        case .needsWireGuardImport: Color(red: 0.55, green: 0.65, blue: 0.95)
+        }
+    }
+
+    private var buttonTitle: String {
+        switch vpn.status {
+        case .connected: "Disconnect"
+        case .needsWireGuardImport: "Show QR"
+        default: "Connect"
         }
     }
 
     private func toggle() async {
+        if vpn.status == .needsWireGuardImport {
+            showWireGuardExport = true
+            return
+        }
         if vpn.status == .connected {
             vpn.disconnect()
             return

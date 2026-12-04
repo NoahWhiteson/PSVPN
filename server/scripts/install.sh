@@ -25,7 +25,7 @@ fi
 echo "==> Installing packages"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
-apt-get install -y wireguard wireguard-tools iptables curl git ca-certificates
+apt-get install -y wireguard wireguard-tools iptables curl git ca-certificates qrencode
 
 echo "==> Server keys"
 umask 077
@@ -102,5 +102,11 @@ echo "  WireGuard endpoint: ${PUBLIC_ENDPOINT}"
 echo "  Server public key:  ${SERVER_PUB}"
 echo "  Enroll API:         http://$(hostname -I | awk '{print $1}'):8443/v1/enroll"
 echo ""
-echo "Enrollment token (save for the phone app):"
-grep PSVPN_ENROLL_TOKEN /etc/psvpn/env | cut -d= -f2-
+TOKEN="$(grep PSVPN_ENROLL_TOKEN /etc/psvpn/env | cut -d= -f2-)"
+HOST="${PUBLIC_ENDPOINT%%:*}"
+API="http://${HOST}:8443"
+PAYLOAD=$(printf '{"v":1,"api":"%s","token":"%s"}' "$API" "$TOKEN")
+echo "Enrollment token: $TOKEN"
+echo ""
+echo "PSVPN app → Settings → Scan setup QR:"
+qrencode -t ANSIUTF8 "$PAYLOAD" 2>/dev/null || echo "$PAYLOAD"

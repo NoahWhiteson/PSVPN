@@ -1,9 +1,9 @@
-# cache-bust-rev: 9 — bump this when entrypoint/API changes
+# cache-bust-rev: 10 — bump this when entrypoint/API changes
 FROM golang:1.23-bookworm AS build
 
 ARG PSVPN_REPO=https://github.com/NoahWhiteson/PSVPN.git
 ARG SOURCE_COMMIT=main
-ARG PSVPN_IMAGE_REV=9
+ARG PSVPN_IMAGE_REV=10
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends git ca-certificates \
@@ -24,7 +24,7 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /psvpn-api ./cmd/psvpn-
 
 FROM debian:bookworm-slim
 
-ARG PSVPN_IMAGE_REV=9
+ARG PSVPN_IMAGE_REV=10
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
@@ -33,15 +33,20 @@ RUN apt-get update \
     iproute2 \
     openssl \
     curl \
+    qrencode \
     ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /psvpn-api /usr/local/bin/psvpn-api
 
 RUN set -eux; \
+  mkdir -p /usr/local/lib/psvpn; \
   curl -fsSL \
     "https://raw.githubusercontent.com/NoahWhiteson/PSVPN/main/server/docker/entrypoint.sh?rev=${PSVPN_IMAGE_REV}" \
     -o /entrypoint.sh; \
+  curl -fsSL \
+    "https://raw.githubusercontent.com/NoahWhiteson/PSVPN/main/server/docker/print-setup-qr.sh?rev=${PSVPN_IMAGE_REV}" \
+    -o /usr/local/lib/psvpn/print-setup-qr.sh; \
   chmod +x /entrypoint.sh; \
   grep -q 'PSVPN_WG_DISABLED' /entrypoint.sh; \
   echo "psvpn-entrypoint-rev-${PSVPN_IMAGE_REV}" > /etc/psvpn-image-rev

@@ -9,7 +9,7 @@ final class SessionStore {
     var serverURL: String {
         didSet {
             UserDefaults.standard.set(serverURL, forKey: PSVPNConstants.serverURLKey)
-            groupDefaults?.set(serverURL, forKey: PSVPNConstants.serverURLKey)
+            groupDefaults.set(serverURL, forKey: PSVPNConstants.serverURLKey)
         }
     }
 
@@ -18,14 +18,15 @@ final class SessionStore {
     }
 
     private(set) var hasTunnelConfig: Bool
-    private let groupDefaults = UserDefaults(suiteName: PSVPNConstants.appGroup)
+    private var groupDefaults: UserDefaults { SharedStorage.defaults }
     private let privateKeyKey = "wgPrivateKey"
 
     init() {
+        let defaults = SharedStorage.defaults
         serverURL = UserDefaults.standard.string(forKey: PSVPNConstants.serverURLKey) ?? ""
         enrollToken = KeychainHelper.get(PSVPNConstants.enrollTokenKey) ?? ""
-        hasTunnelConfig = groupDefaults?.string(forKey: PSVPNConstants.wgConfigKey) != nil
-        groupDefaults?.set(serverURL, forKey: PSVPNConstants.serverURLKey)
+        hasTunnelConfig = defaults.string(forKey: PSVPNConstants.wgConfigKey) != nil
+        defaults.set(serverURL, forKey: PSVPNConstants.serverURLKey)
     }
 
     func ensureTunnelConfig() async throws {
@@ -62,8 +63,18 @@ final class SessionStore {
         saveConfig(privateKey: privateKey, enrollment: enrollment)
     }
 
+    func applyServerSetup(api: String, token: String) {
+        serverURL = api.trimmingCharacters(in: .whitespacesAndNewlines)
+        enrollToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    func saveWireGuardConfig(_ config: String) {
+        groupDefaults.set(config, forKey: PSVPNConstants.wgConfigKey)
+        hasTunnelConfig = true
+    }
+
     func resetTunnel() {
-        groupDefaults?.removeObject(forKey: PSVPNConstants.wgConfigKey)
+        groupDefaults.removeObject(forKey: PSVPNConstants.wgConfigKey)
         KeychainHelper.delete(privateKeyKey)
         hasTunnelConfig = false
     }
@@ -81,7 +92,7 @@ final class SessionStore {
             privateKey: privateKey,
             enrollment: enrollment
         )
-        groupDefaults?.set(config, forKey: PSVPNConstants.wgConfigKey)
+        groupDefaults.set(config, forKey: PSVPNConstants.wgConfigKey)
         hasTunnelConfig = true
     }
 }

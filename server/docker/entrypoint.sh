@@ -45,6 +45,12 @@ if [[ -z "${ENDPOINT}" ]]; then
   exit 1
 fi
 
+if [[ -f /usr/local/lib/psvpn/print-setup-qr.sh ]]; then
+  # shellcheck source=/dev/null
+  source /usr/local/lib/psvpn/print-setup-qr.sh
+  print_setup_qr
+fi
+
 if [[ ! -f "${WG_CONF}" ]]; then
   cat >"${WG_CONF}" <<EOF
 [Interface]

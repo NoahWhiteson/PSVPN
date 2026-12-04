@@ -16,14 +16,14 @@ Details: [server/README.md](server/README.md)
 
 Open **UDP 51820** (WireGuard) and **TCP 8443** (enrollment API) on your firewall.
 
-## iOS app (one tap)
+## iOS app
 
-1. Open `PSVPN.xcodeproj` in Xcode.
-2. **File → Add Package Dependencies** → `https://github.com/WireGuard/wireguard-apple` → add **WireGuardKit** to both **PSVPN** and **PSVPNTunnel** targets.
-3. **File → New → Target → Network Extension → Packet Tunnel Provider**, name it **PSVPNTunnel**, bundle ID `com.noahwhiteson.PSVPN.tunnel`. Delete the generated Swift file and add `PSVPNTunnel/PacketTunnelProvider.swift` and `PSVPNTunnel/PSVPNConstants.swift` to the target. Set Info.plist to `PSVPNTunnel/Info.plist`.
-4. Signing: enable **Network Extensions** and **App Groups** (`group.com.noahwhiteson.PSVPN`) on app + extension. Use `PSVPN.entitlements` and `PSVPNTunnel.entitlements`.
-5. Set app bundle ID to `com.noahwhiteson.PSVPN`.
-6. Run on a device (VPN does not work in Simulator). In **Settings**, enter `https://YOUR_SERVER:8443` and the enrollment token from `/etc/psvpn/env`.
-7. Tap **Connect**.
+**Personal (free) Apple team:** in-app VPN tunnel is not allowed. Default build uses `PSVPN.entitlements` (App Group only). Tap **Connect** → enroll → QR/share config → import in the official **WireGuard** app (free on App Store). Toggle VPN there.
 
-Apple requires a paid Developer account to enable the Network Extension capability.
+**Paid Apple Developer Program ($99/yr) — true one-tap in PSVPN:**
+
+1. **Build Settings** → Swift Active Compilation Conditions → add `PSVPN_BUILTIN_TUNNEL`
+2. **Signing** → entitlements file → `PSVPN-BuiltinTunnel.entitlements`
+3. Add **WireGuardKit** SPM + **PSVPNTunnel** packet-tunnel target (`PSVPNTunnel/`, bundle `com.noahwhiteson.PSVPN.tunnel`, `PSVPNTunnel.entitlements`)
+
+Run on a **physical device**. **Settings** → `http://YOUR_SERVER:8443` + enrollment token → **Connect**.
