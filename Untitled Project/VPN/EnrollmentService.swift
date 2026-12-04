@@ -54,7 +54,7 @@ enum EnrollmentService {
             throw EnrollmentError.badURL
         }
         if base.scheme == nil {
-            base = URL(string: "https://" + serverURL)!
+            base = URL(string: "http://" + serverURL.trimmingCharacters(in: .whitespacesAndNewlines))!
         }
         let url = base.appendingPathComponent("v1/enroll")
 
