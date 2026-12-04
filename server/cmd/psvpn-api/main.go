@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/NoahWhiteson/PSVPN/server/internal/buildinfo"
 	"github.com/NoahWhiteson/PSVPN/server/internal/config"
 	"github.com/NoahWhiteson/PSVPN/server/internal/store"
 	"github.com/NoahWhiteson/PSVPN/server/internal/wireguard"
@@ -96,7 +97,7 @@ func main() {
 	})
 
 	addr := cfg.ListenAddr
-	log.Printf("psvpn-api listening on %s", addr)
+	log.Printf("psvpn-api listening on %s (commit %s)", addr, buildinfo.Commit)
 	log.Fatal(http.ListenAndServe(addr, logRequest(mux)))
 }
 

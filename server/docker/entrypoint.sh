@@ -11,6 +11,11 @@ ENDPOINT="${PSVPN_ENDPOINT:-}"
 ENROLL_TOKEN="${PSVPN_ENROLL_TOKEN:-}"
 WAN_IF="${PSVPN_WAN_INTERFACE:-}"
 
+if [[ -f /etc/psvpn-image-id ]]; then
+  echo "PSVPN image id (line 1 must match Coolify deployment commit):"
+  sed 's/^/  /' /etc/psvpn-image-id
+fi
+
 mkdir -p "${WG_DIR}" "$(dirname "${PEERS_DB}")" /etc/wireguard
 chmod 700 "${WG_DIR}"
 

@@ -32,4 +32,3 @@ jobs:
             ghcr.io/noahwhiteson/psvpn:${{ github.sha }}
           build-args: |
             SOURCE_COMMIT=${{ github.sha }}
-            PSVPN_IMAGE_REV=${{ github.run_number }}

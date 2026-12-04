@@ -3,10 +3,12 @@ services:
   psvpn:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: server/Dockerfile
       no_cache: true
       args:
-        SOURCE_COMMIT: ${SOURCE_COMMIT:-main}
+        SOURCE_COMMIT: ${SOURCE_COMMIT:-unknown}
+        COOLIFY_BRANCH: ${COOLIFY_BRANCH:-local}
+        COOLIFY_BUILD_SECRETS_HASH: ${COOLIFY_BUILD_SECRETS_HASH:-local}
     image: psvpn:latest
     restart: unless-stopped
     network_mode: host

@@ -1,13 +1,22 @@
-FROM golang:1.23-bookworm AS build
+# GHCR publish — same layout as server/Dockerfile (no git clone).
+# syntax=docker/dockerfile:1
+
+FROM golang:1.22-bookworm AS build
+
+ARG SOURCE_COMMIT=unknown
 
 WORKDIR /src/server
 COPY server/go.mod ./
 COPY server/cmd ./cmd
 COPY server/internal ./internal
 
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /psvpn-api ./cmd/psvpn-api
+RUN CGO_ENABLED=0 go build -trimpath \
+      -ldflags="-s -w -X github.com/NoahWhiteson/PSVPN/server/internal/buildinfo.Commit=${SOURCE_COMMIT}" \
+      -o /psvpn-api ./cmd/psvpn-api
 
 FROM debian:bookworm-slim
+
+ARG SOURCE_COMMIT=unknown
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
@@ -17,9 +26,9 @@ RUN apt-get update \
 COPY --from=build /psvpn-api /usr/local/bin/psvpn-api
 COPY server/docker/entrypoint.sh /entrypoint.sh
 COPY server/docker/print-setup-qr.sh /usr/local/lib/psvpn/print-setup-qr.sh
-RUN chmod +x /entrypoint.sh
+RUN chmod +x /entrypoint.sh && echo "${SOURCE_COMMIT}" > /etc/psvpn-image-id
 
-ENV PSVPN_DATA_DIR=/data PSVPN_LISTEN=0.0.0.0:8443
+ENV PSVPN_DATA_DIR=/data PSVPN_WG_INTERFACE=wg0 PSVPN_LISTEN=0.0.0.0:8443
 VOLUME ["/data"]
 EXPOSE 8443/tcp 51820/udp
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=5 \
