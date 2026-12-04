@@ -1,4 +1,4 @@
-# Use this file in Coolify (repo root). See server/COOLIFY.md.
+# Coolify: use Docker Compose build pack + Advanced → Privileged (see server/COOLIFY.md).
 services:
   psvpn:
     build:
@@ -11,9 +11,16 @@ services:
     restart: unless-stopped
     network_mode: host
     privileged: true
+    cgroup: host
     cap_add:
       - NET_ADMIN
       - SYS_MODULE
+      - NET_RAW
+    sysctls:
+      net.ipv4.ip_forward: 1
+      net.ipv4.conf.all.src_valid_mark: 1
+    devices:
+      - /dev/net/tun:/dev/net/tun
     volumes:
       - psvpn-data:/data
       - /lib/modules:/lib/modules:ro

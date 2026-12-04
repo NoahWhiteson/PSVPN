@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"os"
 	"strings"
 
 	"github.com/NoahWhiteson/PSVPN/server/internal/config"
@@ -43,6 +44,10 @@ func main() {
 	})
 
 	mux.HandleFunc("POST /v1/enroll", func(w http.ResponseWriter, r *http.Request) {
+		if os.Getenv("PSVPN_WG_DISABLED") == "1" {
+			http.Error(w, "wireguard not running: enable privileged mode in Coolify (see server/COOLIFY.md)", http.StatusServiceUnavailable)
+			return
+		}
 		if !authorize(r, cfg.EnrollToken) {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return

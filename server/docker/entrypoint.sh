@@ -61,10 +61,26 @@ fi
 # wg-quick defaults to /etc/wireguard/<iface>.conf — keep symlink in sync
 ln -sf "${WG_CONF}" "/etc/wireguard/${WG_IF}.conf"
 
-wg-quick down "${WG_CONF}" 2>/dev/null || wg-quick down "${WG_IF}" 2>/dev/null || true
-if ! wg-quick up "${WG_CONF}"; then
-  echo "wg-quick failed for ${WG_CONF}; see errors above"
-  exit 1
+start_wireguard() {
+  modprobe wireguard 2>/dev/null || true
+  wg-quick down "${WG_CONF}" 2>/dev/null || wg-quick down "${WG_IF}" 2>/dev/null || true
+  wg-quick up "${WG_CONF}"
+}
+
+if [[ "${PSVPN_SKIP_WG_START:-}" == "1" ]]; then
+  echo "PSVPN_SKIP_WG_START=1 — assuming WireGuard is already up on the host"
+elif start_wireguard; then
+  echo "WireGuard interface ${WG_IF} is up"
+else
+  echo "========================================"
+  echo "WireGuard could not start inside the container."
+  echo "Coolify: Advanced → enable Privileged mode + host network."
+  echo "Custom Docker Options (if needed):"
+  echo "  --privileged --network host --cap-add NET_ADMIN --device /dev/net/tun"
+  echo "Or on the VPS host: bash server/scripts/install.sh then set PSVPN_SKIP_WG_START=1"
+  echo "Starting enrollment API only (VPN enroll will fail until WireGuard works)."
+  echo "========================================"
+  export PSVPN_WG_DISABLED=1
 fi
 
 export PSVPN_ENROLL_TOKEN="${ENROLL_TOKEN}"
