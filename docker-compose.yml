@@ -4,6 +4,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      no_cache: true
       args:
         SOURCE_COMMIT: ${SOURCE_COMMIT:-main}
     image: psvpn:latest
