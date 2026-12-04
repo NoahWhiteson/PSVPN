@@ -1,59 +1,48 @@
 # Deploy PSVPN on Coolify
 
-WireGuard needs **NET_ADMIN** (create `wg0`). Without **privileged / host network**, you get:
+Your deploy logs say **“Dockerfile or Docker Image based deployment”** — Coolify is **not** applying `docker-compose.yml` (`privileged`, `network_mode: host`). Fix that OR use Custom Docker Options below.
 
-`RTNETLINK answers: Operation not permitted`
+## Option A — Docker Compose (best for VPN)
 
-## Required Coolify settings
+1. **General** → **Build pipeline** → **Build strategy** → **Docker Compose**
+2. Compose file: `docker-compose.yml` (repo root), base directory **empty**
+3. Env: `PSVPN_ENDPOINT=72.61.3.42:51820`
+4. Deploy
 
-1. **General** → Build pack: **Docker Compose** (not “Dockerfile” only).
-2. **Compose file**: `docker-compose.yml` at repo root; **base directory** empty.
-3. **Advanced** → turn **Privileged** ON for this resource.  
-   If the toggle is missing, set **Custom Docker Options** to:
-   ```text
-   --privileged --network host --cap-add NET_ADMIN --cap-add SYS_MODULE --device /dev/net/tun
-   ```
-4. **Environment**: `PSVPN_ENDPOINT=72.61.3.42:51820` (your public IP:51820).
+## Option B — Dockerfile (what you have now)
 
-Then **Redeploy**. Runtime logs should show `WireGuard interface wg0 is up`, not `Operation not permitted`.
+Coolify **does not** apply `--network host` via Custom Docker Options. You **must** add capabilities:
 
-## Setup checklist
+**General → Custom Docker Options** (exactly):
 
-1. **New Resource** → server → **Docker Compose**
-2. GitHub `NoahWhiteson/PSVPN`, branch `main`
-3. Env: `PSVPN_ENDPOINT` (required); `PSVPN_ENROLL_TOKEN` optional
-4. **Privileged** enabled (see above)
-5. Deploy
+```text
+--privileged --cap-add NET_ADMIN --cap-add SYS_MODULE --device /dev/net/tun
+```
+
+**General → Ports Exposes:** `8443`
+
+**Environment:** `PSVPN_ENDPOINT=72.61.3.42:51820`
+
+Redeploy. Build should take **~1 minute** (not ~2 seconds). Runtime logs should include either:
+
+- `WireGuard interface wg0 is up`, or  
+- `Starting enrollment API only` (health still passes; enable options above for real VPN)
+
+`RTNETLINK: Operation not permitted` = missing **Custom Docker Options** above.
 
 ## Firewall
 
 - **UDP 51820** — WireGuard  
-- **TCP 8443** — enrollment API (`http://YOUR_IP:8443`)
+- **TCP 8443** — `http://YOUR_IP:8443/v1/enroll`
 
-## After deploy
+## App setup
 
-1. **Runtime logs** → `PSVPN enrollment token`
-2. iOS **Settings** → `http://YOUR_IP:8443` + token → **Connect**
+Runtime logs → `PSVPN enrollment token` → iOS Settings → `http://72.61.3.42:8443` + token.
 
-## Fallback: WireGuard on the host
-
-If Coolify will not run privileged containers:
+## Host WireGuard fallback
 
 ```bash
-# on the VPS (SSH)
 curl -fsSL https://raw.githubusercontent.com/NoahWhiteson/PSVPN/main/server/scripts/install.sh | sudo bash
 ```
 
-In Coolify env add: `PSVPN_SKIP_WG_START=1` (container API only; host runs `wg0`). You still need **NET_ADMIN** on the container for `wg set` peer updates, or run the API on the host too.
-
-## Troubleshooting
-
-| Symptom | Fix |
-|--------|-----|
-| `Operation not permitted` / `wg-quick failed` | Enable **Privileged** + host network |
-| `enroll` returns 503 wireguard not running | Same — WG never came up |
-| Health OK but no VPN | Open UDP 51820 on firewall |
-| Build `server/server` missing | Base dir = repo root |
-| Stale Docker cache | `no_cache: true` is in compose (redeploy pulls new commit) |
-
-Volume `psvpn-data` → `/data` (keys, peers, token).
+Env: `PSVPN_SKIP_WG_START=1` (API container only; still need caps for `wg set` unless API runs on host too).

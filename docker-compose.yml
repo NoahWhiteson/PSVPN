@@ -27,7 +27,7 @@ services:
     environment:
       PSVPN_ENDPOINT: ${PSVPN_ENDPOINT:?set public endpoint host:51820}
       PSVPN_ENROLL_TOKEN: ${PSVPN_ENROLL_TOKEN:-}
-      PSVPN_LISTEN: ${PSVPN_LISTEN:-:8443}
+      PSVPN_LISTEN: ${PSVPN_LISTEN:-0.0.0.0:8443}
       PSVPN_WAN_INTERFACE: ${PSVPN_WAN_INTERFACE:-}
       PSVPN_DNS: ${PSVPN_DNS:-1.1.1.1,1.0.0.1}
     healthcheck:
