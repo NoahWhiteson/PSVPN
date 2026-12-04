@@ -36,8 +36,8 @@ if [[ -z "${ENROLL_TOKEN}" ]]; then
     ENROLL_TOKEN="$(openssl rand -hex 24)"
     echo -n "${ENROLL_TOKEN}" >"${DATA_DIR}/enroll.token"
     chmod 600 "${DATA_DIR}/enroll.token"
+    echo "PSVPN enrollment token (save for the app): ${ENROLL_TOKEN}"
   fi
-  echo "PSVPN enrollment token (save for the app): ${ENROLL_TOKEN}"
 fi
 
 if [[ -z "${ENDPOINT}" ]]; then
@@ -58,8 +58,8 @@ EOF
   chmod 600 "${WG_CONF}"
 fi
 
-wg-quick down "${WG_IF}" 2>/dev/null || true
-wg-quick up "${WG_IF}"
+wg-quick down "${WG_CONF}" 2>/dev/null || true
+wg-quick up "${WG_CONF}"
 
 export PSVPN_ENROLL_TOKEN="${ENROLL_TOKEN}"
 export PSVPN_ENDPOINT="${ENDPOINT}"
@@ -72,6 +72,6 @@ echo "PSVPN WireGuard public key: ${SERVER_PUB}"
 echo "PSVPN endpoint: ${ENDPOINT}"
 echo "PSVPN API listening on ${LISTEN_ADDR}"
 
-trap 'wg-quick down "${WG_IF}" 2>/dev/null || true; exit 0' SIGTERM SIGINT
+trap 'wg-quick down "${WG_CONF}" 2>/dev/null || true; exit 0' SIGTERM SIGINT
 
 exec psvpn-api
